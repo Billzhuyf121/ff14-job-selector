@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF14 职业随机选择器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            color: #ffd700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-section h2 {
+            margin-bottom: 20px;
+            color: #e2e8f0;
+            font-size: 1.3em;
+        }
+
+        .player-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .player-input {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .player-input label {
+            margin-bottom: 8px;
+            color: #94a3b8;
+            font-size: 0.9em;
+        }
+
+        .player-input input {
+            padding: 12px 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .player-input input:focus {
+            outline: none;
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .player-input input::placeholder {
+            color: #64748b;
+        }
+
+        .ban-section {
+            margin-top: 10px;
+        }
+
+        .ban-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #94a3b8;
+            font-size: 0.9em;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+
+        .ban-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .ban-options {
+            margin-left: 24px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .ban-role-select {
+            padding: 8px 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .ban-role-select:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .ban-role-select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .dps-subcategories {
+            display: none;
+            margin-top: 8px;
+        }
+
+        .dps-subcategories.active {
+            display: block;
+        }
+
+        .dps-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            color: #94a3b8;
+            font-size: 0.85em;
+        }
+
+        .dps-checkbox input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        .specific-job-ban {
+            display: none;
+            margin-top: 8px;
+        }
+
+        .specific-job-ban.active {
+            display: block;
+        }
+
+        .specific-job-ban select {
+            padding: 8px 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .specific-job-ban select:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .specific-job-ban select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .player-count-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .count-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .count-label {
+            color: #94a3b8;
+            font-size: 1em;
+        }
+
+        #playerCount {
+            padding: 10px 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #playerCount:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        #playerCount option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .select-btn {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 30px auto 0;
+            padding: 18px 40px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .select-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.4);
+        }
+
+        .select-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 40px;
+        }
+
+        .result-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-title {
+            text-align: center;
+            font-size: 1.8em;
+            margin-bottom: 30px;
+            color: #ffd700;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .result-card.tank {
+            border-color: #3b82f6;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .result-card.healer {
+            border-color: #22c55e;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+        }
+
+        .result-card.melee,
+        .result-card.ranged,
+        .result-card.magic {
+            border-color: #ef4444;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .player-name {
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .job-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            object-fit: contain;
+        }
+
+        .job-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .job-role {
+            font-size: 0.85em;
+            color: #94a3b8;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        .role-legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #94a3b8;
+        }
+
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+        }
+
+        .legend-color.tank { background: #3b82f6; }
+        .legend-color.healer { background: #22c55e; }
+        .legend-color.dps { background: #ef4444; }
+
+        .jobs-overview {
+            margin-top: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .jobs-overview h3 {
+            margin-bottom: 20px;
+            color: #e2e8f0;
+            text-align: center;
+        }
+
+        .job-categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .job-category {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .job-category h4 {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid;
+        }
+
+        .job-category.tank h4 { color: #3b82f6; border-color: #3b82f6; }
+        .job-category.healer h4 { color: #22c55e; border-color: #22c55e; }
+        .job-category.dps h4 { color: #ef4444; border-color: #ef4444; }
+
+        .job-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .job-tag {
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 0.85em;
+            color: #e2e8f0;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8em; }
+            .select-btn { font-size: 1.1em; padding: 15px 30px; }
+            .results { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚔️ FF14 职业随机选择器 ⚔️</h1>
+        <p class="subtitle" id="subtitle">为4位冒险者随机分配职业（上限：1防护、1治疗、2输出）</p>
+
+        <div class="input-section">
+            <div class="player-count-section">
+                <h2>👥 选择人数</h2>
+                <div class="count-selector">
+                    <span class="count-label">玩家人数：</span>
+                    <select id="playerCount" onchange="updatePlayerInputs()">
+                        <option value="2">2人</option>
+                        <option value="3">3人</option>
+                        <option value="4" selected>4人</option>
+                        <option value="5">5人</option>
+                        <option value="6">6人</option>
+                        <option value="7">7人</option>
+                        <option value="8">8人</option>
+                    </select>
+                </div>
+            </div>
+            
+            <h2>📝 输入玩家名称</h2>
+            <div class="player-inputs" id="playerInputs">
+            </div>
+            <button class="select-btn" onclick="selectJobs()">🎲 开始随机分配</button>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <h2 class="result-title">✨ 分配结果 ✨</h2>
+            <div class="results" id="results"></div>
+
+            <div class="role-legend">
+                <div class="legend-item">
+                    <div class="legend-color tank"></div>
+                    <span>防护职业</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color healer"></div>
+                    <span>治疗职业</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color dps"></div>
+                    <span>输出职业</span>
+                </div>
+            </div>
+
+            <div class="jobs-overview">
+                <h3>📋 可选职业一览</h3>
+                <div class="job-categories">
+                    <div class="job-category tank">
+                        <h4>🛡️ 防护职业</h4>
+                        <div class="job-list">
+                            <span class="job-tag">骑士</span>
+                            <span class="job-tag">暗黑骑士</span>
+                            <span class="job-tag">绝枪战士</span>
+                            <span class="job-tag">战士</span>
+                        </div>
+                    </div>
+                    <div class="job-category healer">
+                        <h4>💚 治疗职业</h4>
+                        <div class="job-list">
+                            <span class="job-tag">白魔法师</span>
+                            <span class="job-tag">学者</span>
+                            <span class="job-tag">占星术士</span>
+                            <span class="job-tag">贤者</span>
+                        </div>
+                    </div>
+                    <div class="job-category dps">
+                        <h4>⚔️ 输出职业</h4>
+                        <div class="job-list">
+                            <span class="job-tag">龙骑士</span>
+                            <span class="job-tag">武士</span>
+                            <span class="job-tag">武僧</span>
+                            <span class="job-tag">忍者</span>
+                            <span class="job-tag">钐镰客</span>
+                            <span class="job-tag">舞者</span>
+                            <span class="job-tag">诗人</span>
+                            <span class="job-tag">机工士</span>
+                            <span class="job-tag">画家</span>
+                            <span class="job-tag">召唤师</span>
+                            <span class="job-tag">赤魔法师</span>
+                            <span class="job-tag">黑魔法师</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const jobs = {
+            tank: [
+                { name: '骑士', icon: '图标/骑士.png' },
+                { name: '暗黑骑士', icon: '图标/暗黑骑士.png' },
+                { name: '绝枪战士', icon: '图标/绝枪战士.png' },
+                { name: '战士', icon: '图标/战士.png' }
+            ],
+            healer: [
+                { name: '白魔法师', icon: '图标/白魔法师.png' },
+                { name: '学者', icon: '图标/学者.png' },
+                { name: '占星术士', icon: '图标/占星术士.png' },
+                { name: '贤者', icon: '图标/贤者.png' }
+            ],
+            melee: [
+                { name: '龙骑士', icon: '图标/龙骑.png' },
+                { name: '武士', icon: '图标/武士.png' },
+                { name: '武僧', icon: '图标/武僧.png' },
+                { name: '忍者', icon: '图标/忍者.png' },
+                { name: '钐镰客', icon: '图标/钐镰客.png' }
+            ],
+            ranged: [
+                { name: '舞者', icon: '图标/舞者.png' },
+                { name: '诗人', icon: '图标/诗人.png' },
+                { name: '机工士', icon: '图标/机工士.png' }
+            ],
+            magic: [
+                { name: '画家', icon: '图标/画家.png' },
+                { name: '召唤师', icon: '图标/召唤师.png' },
+                { name: '赤魔法师', icon: '图标/赤魔法师.png' },
+                { name: '黑魔法师', icon: '图标/黑魔法师.png' }
+            ]
+        };
+
+        const dpsCategories = ['melee', 'ranged', 'magic'];
+        const dpsCategoryNames = { melee: '近战', ranged: '远敏', magic: '法系' };
+
+        function getAllDpsJobs() {
+            return [...jobs.melee, ...jobs.ranged, ...jobs.magic];
+        }
+
+        function getAllJobs() {
+            return [...jobs.tank, ...jobs.healer, ...getAllDpsJobs()];
+        }
+
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function getRandomJob(category) {
+            const categoryJobs = jobs[category];
+            const shuffled = shuffle(categoryJobs);
+            return shuffled[0];
+        }
+
+        function updatePlayerInputs() {
+            const count = parseInt(document.getElementById('playerCount').value);
+            const container = document.getElementById('playerInputs');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= count; i++) {
+                const div = document.createElement('div');
+                div.className = 'player-input';
+                div.innerHTML = `
+                    <label>玩家 ${i}</label>
+                    <input type="text" id="player${i}" placeholder="输入名称" maxlength="10">
+                    <div class="ban-section">
+                        <label class="ban-label">
+                            <input type="checkbox" id="banEnable${i}" onchange="toggleBanOptions(${i})">
+                            启用Ban
+                        </label>
+                        <div class="ban-options" id="banOptions${i}" style="display: none;">
+                            <select id="banRole${i}" class="ban-role-select" onchange="onBanRoleChange(${i})">
+                                <option value="">选择Ban职业/职能</option>
+                                <option value="tank">🛡️ 防护职业</option>
+                                <option value="healer">💚 治疗职业</option>
+                                <option value="dps">⚔️ 输出职业</option>
+                            </select>
+                            <div class="dps-subcategories" id="dpsSubcategories${i}">
+                                <div class="dps-checkbox">
+                                    <input type="checkbox" id="banMelee${i}" value="melee">
+                                    <label for="banMelee${i}">近战</label>
+                                </div>
+                                <div class="dps-checkbox">
+                                    <input type="checkbox" id="banRanged${i}" value="ranged">
+                                    <label for="banRanged${i}">远敏</label>
+                                </div>
+                                <div class="dps-checkbox">
+                                    <input type="checkbox" id="banMagic${i}" value="magic">
+                                    <label for="banMagic${i}">法系</label>
+                                </div>
+                            </div>
+                            <div class="specific-job-ban" id="specificJobBan${i}">
+                                <select id="banSpecificJob${i}">
+                                    <option value="">选择特定职业</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+
+            let maxTank, maxHealer, maxDps;
+            if (count <= 4) {
+                maxTank = 1;
+                maxHealer = 1;
+                maxDps = 2;
+            } else {
+                maxTank = 2;
+                maxHealer = 2;
+                maxDps = 4;
+            }
+            document.getElementById('subtitle').textContent = 
+                `为${count}位冒险者随机分配职业（上限：${maxTank}防护、${maxHealer}治疗、${maxDps}输出）`;
+        }
+
+        function toggleBanOptions(playerIndex) {
+            const checkbox = document.getElementById(`banEnable${playerIndex}`);
+            const options = document.getElementById(`banOptions${playerIndex}`);
+            options.style.display = checkbox.checked ? 'block' : 'none';
+        }
+
+        function onBanRoleChange(playerIndex) {
+            const banRole = document.getElementById(`banRole${playerIndex}`).value;
+            const dpsSubcategories = document.getElementById(`dpsSubcategories${playerIndex}`);
+            const specificJobBan = document.getElementById(`specificJobBan${playerIndex}`);
+            const banSpecificJob = document.getElementById(`banSpecificJob${playerIndex}`);
+
+            dpsSubcategories.classList.remove('active');
+            specificJobBan.classList.remove('active');
+
+            if (banRole === 'dps') {
+                dpsSubcategories.classList.add('active');
+            }
+
+            if (banRole === 'tank' || banRole === 'healer' || banRole === 'dps') {
+                specificJobBan.classList.add('active');
+                updateSpecificJobOptions(playerIndex, banRole);
+            }
+        }
+
+        function updateSpecificJobOptions(playerIndex, banRole) {
+            const select = document.getElementById(`banSpecificJob${playerIndex}`);
+            select.innerHTML = '<option value="">选择特定职业</option>';
+
+            let jobList = [];
+            if (banRole === 'tank') {
+                jobList = jobs.tank;
+            } else if (banRole === 'healer') {
+                jobList = jobs.healer;
+            } else if (banRole === 'dps') {
+                jobList = getAllDpsJobs();
+            }
+
+            jobList.forEach(job => {
+                const option = document.createElement('option');
+                option.value = job.name;
+                option.textContent = job.name;
+                select.appendChild(option);
+            });
+        }
+
+        function selectJobs() {
+            const count = parseInt(document.getElementById('playerCount').value);
+            const players = [];
+            const playerBans = [];
+            
+            for (let i = 1; i <= count; i++) {
+                const input = document.getElementById(`player${i}`);
+                const name = input ? input.value.trim() || `玩家${i}` : `玩家${i}`;
+                
+                const banEnabled = document.getElementById(`banEnable${i}`)?.checked || false;
+                const banRole = document.getElementById(`banRole${i}`)?.value || '';
+                const banSpecificJob = document.getElementById(`banSpecificJob${i}`)?.value || '';
+                
+                const bannedDpsCategories = [];
+                if (banRole === 'dps') {
+                    if (document.getElementById(`banMelee${i}`)?.checked) bannedDpsCategories.push('melee');
+                    if (document.getElementById(`banRanged${i}`)?.checked) bannedDpsCategories.push('ranged');
+                    if (document.getElementById(`banMagic${i}`)?.checked) bannedDpsCategories.push('magic');
+                }
+
+                players.push(name);
+                playerBans.push({ 
+                    enabled: banEnabled, 
+                    role: banRole, 
+                    specificJob: banSpecificJob,
+                    bannedDpsCategories: bannedDpsCategories
+                });
+            }
+
+            const shuffledPlayers = shuffle(players);
+
+            let maxTank, maxHealer, maxDps;
+            if (count <= 4) {
+                maxTank = 1;
+                maxHealer = 1;
+                maxDps = 2;
+            } else {
+                maxTank = 2;
+                maxHealer = 2;
+                maxDps = 4;
+            }
+
+            const roleCounts = { tank: 0, healer: 0, melee: 0, ranged: 0, magic: 0 };
+            const maxCounts = { tank: maxTank, healer: maxHealer, dps: maxDps };
+
+            const selectedJobs = {
+                tank: shuffle(jobs.tank).slice(0, maxTank),
+                healer: shuffle(jobs.healer).slice(0, maxHealer),
+                melee: shuffle(jobs.melee),
+                ranged: shuffle(jobs.ranged),
+                magic: shuffle(jobs.magic)
+            };
+
+            const results = [];
+
+            for (let i = 0; i < count; i++) {
+                const playerIndex = shuffledPlayers.indexOf(players[i]);
+                const ban = playerBans[playerIndex];
+
+                const totalDps = roleCounts.melee + roleCounts.ranged + roleCounts.magic;
+
+                const availableRoles = [];
+                if (roleCounts.tank < maxCounts.tank && (!ban.enabled || ban.role !== 'tank')) {
+                    availableRoles.push('tank');
+                }
+                if (roleCounts.healer < maxCounts.healer && (!ban.enabled || ban.role !== 'healer')) {
+                    availableRoles.push('healer');
+                }
+                if (totalDps < maxCounts.dps && (!ban.enabled || ban.role !== 'dps' || !ban.bannedDpsCategories.includes('melee'))) {
+                    availableRoles.push('melee');
+                }
+                if (totalDps < maxCounts.dps && (!ban.enabled || ban.role !== 'dps' || !ban.bannedDpsCategories.includes('ranged'))) {
+                    availableRoles.push('ranged');
+                }
+                if (totalDps < maxCounts.dps && (!ban.enabled || ban.role !== 'dps' || !ban.bannedDpsCategories.includes('magic'))) {
+                    availableRoles.push('magic');
+                }
+
+                if (availableRoles.length === 0) {
+                    availableRoles.push('melee');
+                }
+
+                const randomRole = availableRoles[Math.floor(Math.random() * availableRoles.length)];
+                roleCounts[randomRole]++;
+
+                let job;
+                let availableJobs = selectedJobs[randomRole].filter(j => j.name !== ban.specificJob);
+                if (availableJobs.length === 0) {
+                    availableJobs = selectedJobs[randomRole];
+                }
+                const idx = roleCounts[randomRole] - 1;
+                if (idx < availableJobs.length) {
+                    job = availableJobs[idx];
+                } else {
+                    job = availableJobs[0];
+                }
+
+                const roleNames = { 
+                    tank: '防护职业', 
+                    healer: '治疗职业', 
+                    melee: '输出(近战)',
+                    ranged: '输出(远敏)',
+                    magic: '输出(法系)'
+                };
+
+                results.push({
+                    player: shuffledPlayers[i],
+                    role: randomRole,
+                    roleName: roleNames[randomRole],
+                    job: job
+                });
+            }
+
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '';
+
+            results.forEach((result, index) => {
+                const card = document.createElement('div');
+                card.className = `result-card ${result.role}`;
+                card.style.animationDelay = `${index * 0.15}s`;
+                card.innerHTML = `
+                    <div class="player-name">${result.player}</div>
+                    <img src="${result.job.icon}" alt="${result.job.name}" class="job-icon" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>'">
+                    <div class="job-name">${result.job.name}</div>
+                    <div class="job-role">${result.roleName}</div>
+                `;
+                resultsContainer.appendChild(card);
+            });
+
+            document.getElementById('resultSection').classList.add('active');
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        window.onload = function() {
+            updatePlayerInputs();
+        };
+    </script>
+</body>
+</html>
